@@ -1,0 +1,20 @@
+{% if has_color_variants and product.variants.size > 1 %}
+  {% for variant in product.variants limit: 4 %}
+    <span
+      class="color-swatch {{ color_size }} rounded-full border-0 {% if forloop.first %}swatch-selected{% endif %}"
+      style="background: {{ variant.metafields.custom.color_swatch | default: '#99C3CC' }}"
+      data-variant-id="{{ variant.id }}"
+      onclick="selectColor({{ product.id }}, {{ forloop.index0 }}, this)"
+    >
+    </span>
+  {% endfor %}
+{% else %}
+  {% for i in (1..4) %}
+    <span
+      class="color-swatch {{ color_size }} rounded-full border-0 {% if forloop.first %}swatch-selected{% endif %}"
+      style="background: {{ placeholder_colors[forloop.index0] }}"
+      onclick="selectColor({{ product.id }}, {{ forloop.index0 }}, this)"
+    >
+    </span>
+  {% endfor %}
+{% endif %}

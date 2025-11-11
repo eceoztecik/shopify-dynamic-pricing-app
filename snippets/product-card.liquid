@@ -1,0 +1,97 @@
+{% liquid
+  # Card dimensions
+  if card_type == 'desktop'
+    assign card_width = 'w-[230px]'
+    assign card_height = 'h-[363px]'
+    assign color_size = 'w-4 h-4'
+    assign color_gap = 'gap-2'
+  else
+    assign card_width = 'w-40 md:w-52'
+    assign card_height = ''
+    assign color_size = 'w-3 h-3'
+    assign color_gap = 'gap-1'
+  endif
+
+  # Determine if product has color variants
+  assign has_color_variants = false
+  for variant in product.variants limit: 1
+    if variant.option1 contains 'Color' or variant.option2 contains 'Color' or variant.option3 contains 'Color'
+      assign has_color_variants = true
+      break
+    endif
+  endfor
+
+  # Fallback colors for placeholder
+  assign placeholder_colors = '#99C3CC,#CC9999,#CB99CC,#BCD9B2' | split: ','
+%}
+
+<div
+  class="flex-shrink-0 {{ card_width }} {{ card_height }} bg-white product-card flex flex-col justify-between"
+  data-product-id="{{ product.id }}"
+>
+  <!-- Product Image -->
+  <div class="bg-gray-100 aspect-[3/4] mb-2 overflow-hidden">
+    {% if product.featured_image %}
+      {{
+        product.featured_image
+        | image_url: width: 600
+        | image_tag:
+          class: 'w-full h-full object-cover hover:scale-105 transition duration-300',
+          loading: 'lazy',
+          alt: product.featured_image.alt
+        | default: product.title
+      }}
+    {% else %}
+      {{ 'product-1' | placeholder_svg_tag: 'w-full h-full object-cover' }}
+    {% endif %}
+  </div>
+
+  <!-- Product Info -->
+  <div class="product-info flex flex-col justify-between h-[84px] lg:justify-start lg:h-auto">
+    <!-- Title -->
+    <h3
+      class="text-[12.8px] leading-[160%] mb-1 lg:mb-1"
+      style="font-family: 'Avenir-Book', sans-serif; font-weight: 400;"
+    >
+      {{ product.title | default: 'Product Title' }}
+    </h3>
+
+    <!-- Price & Colors Section -->
+    {% if card_type == 'mobile' %}
+      <!-- Mobile: Stacked Layout -->
+      <div>
+        <p
+          class="text-[12.8px] leading-[160%] mb-1"
+          style="font-family: 'Avenir-Medium', sans-serif; font-weight: 500;"
+        >
+          {{ product.price | default: 3395 | money }}
+        </p>
+
+        <div class="flex {{ color_gap }} mt-1" data-color-container="{{ product.id }}">
+          {% render 'color-swatches',
+            product: product,
+            has_color_variants: has_color_variants,
+            placeholder_colors: placeholder_colors,
+            color_size: color_size
+          %}
+        </div>
+      </div>
+    {% else %}
+      <!-- Desktop: Side by Side Layout -->
+      <div class="flex items-center justify-between">
+        <p class="text-[12.8px] leading-[160%]" style="font-family: 'Avenir-Medium', sans-serif; font-weight: 500;">
+          {{ product.price | default: 3395 | money }}
+        </p>
+
+        <div class="flex {{ color_gap }}" data-color-container="{{ product.id }}">
+          {% render 'color-swatches',
+            product: product,
+            has_color_variants: has_color_variants,
+            placeholder_colors: placeholder_colors,
+            color_size: color_size
+          %}
+        </div>
+      </div>
+    {% endif %}
+  </div>
+</div>
