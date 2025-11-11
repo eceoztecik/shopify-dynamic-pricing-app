@@ -1,0 +1,16 @@
+image: node:18
+
+pipelines:
+  branches:
+    main:
+      - step:
+          name: Deploy to Shopify
+          deployment: production
+          caches:
+            - node
+          script:
+            # Shopify CLI'yi yükle
+            - npm install -g @shopify/cli @shopify/theme
+            
+            # Theme'i deploy et
+            - shopify theme push --store=$SHOPIFY_STORE --password=$SHOPIFY_ACCESS_TOKEN --theme=$SHOPIFY_THEME_ID --path=. --nodelete --json
