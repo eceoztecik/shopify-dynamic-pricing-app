@@ -107,54 +107,53 @@ class MobileTouchHandler {
     this.element = element;
     this.touchStartX = 0;
     this.scrollLeftStart = 0;
-    this.isDown = false;
-    this.startX = 0;
-    this.scrollLeft = 0;
+    this.lastTouchX = 0;
+    this.velocity = 0;
+    this.isDragging = false;
 
     this.init();
   }
 
   init() {
-    // Touch events
-    this.element.addEventListener('touchstart', this.handleTouchStart.bind(this));
-    this.element.addEventListener('touchmove', this.handleTouchMove.bind(this));
+    this.element.addEventListener('touchstart', this.handleTouchStart.bind(this), { passive: true });
+    this.element.addEventListener('touchmove', this.handleTouchMove.bind(this), { passive: false });
+    this.element.addEventListener('touchend', this.handleTouchEnd.bind(this), { passive: true });
 
-    // Mouse events
-    this.element.addEventListener('mousedown', this.handleMouseDown.bind(this));
-    this.element.addEventListener('mouseleave', this.handleMouseEnd.bind(this));
-    this.element.addEventListener('mouseup', this.handleMouseEnd.bind(this));
-    this.element.addEventListener('mousemove', this.handleMouseMove.bind(this));
+    // Momentum scroll
+    this.element.style.scrollBehavior = 'auto';
   }
 
   handleTouchStart(e) {
+    this.isDragging = true;
     this.touchStartX = e.touches[0].pageX;
+    this.lastTouchX = e.touches[0].pageX;
     this.scrollLeftStart = this.element.scrollLeft;
+    this.velocity = 0;
   }
 
   handleTouchMove(e) {
+    if (!this.isDragging) return;
+
     const touchX = e.touches[0].pageX;
     const diff = this.touchStartX - touchX;
+
+    // Smooth scroll
     this.element.scrollLeft = this.scrollLeftStart + diff;
+
+    this.velocity = touchX - this.lastTouchX;
+    this.lastTouchX = touchX;
   }
 
-  handleMouseDown(e) {
-    this.isDown = true;
-    this.element.classList.add('active');
-    this.startX = e.pageX - this.element.offsetLeft;
-    this.scrollLeft = this.element.scrollLeft;
-  }
+  handleTouchEnd() {
+    this.isDragging = false;
 
-  handleMouseEnd() {
-    this.isDown = false;
-    this.element.classList.remove('active');
-  }
-
-  handleMouseMove(e) {
-    if (!this.isDown) return;
-    e.preventDefault();
-    const x = e.pageX - this.element.offsetLeft;
-    const walk = (x - this.startX) * 1.5;
-    this.element.scrollLeft = this.scrollLeft - walk;
+    if (Math.abs(this.velocity) > 2) {
+      const momentum = this.velocity * 8;
+      this.element.scrollBy({
+        left: -momentum,
+        behavior: 'smooth',
+      });
+    }
   }
 }
 
