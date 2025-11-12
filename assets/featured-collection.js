@@ -105,55 +105,56 @@ class SliderDragHandler {
 class MobileTouchHandler {
   constructor(element) {
     this.element = element;
-    this.touchStartX = 0;
-    this.scrollLeftStart = 0;
-    this.lastTouchX = 0;
-    this.velocity = 0;
-    this.isDragging = false;
+    this.startX = 0;
+    this.scrollLeft = 0;
+    this.isDown = false;
 
     this.init();
   }
 
   init() {
-    this.element.addEventListener('touchstart', this.handleTouchStart.bind(this), { passive: true });
-    this.element.addEventListener('touchmove', this.handleTouchMove.bind(this), { passive: false });
-    this.element.addEventListener('touchend', this.handleTouchEnd.bind(this), { passive: true });
+    // Touch events
+    this.element.addEventListener(
+      'touchstart',
+      (e) => {
+        this.startX = e.touches[0].pageX - this.element.offsetLeft;
+        this.scrollLeft = this.element.scrollLeft;
+      },
+      { passive: true }
+    );
 
-    // Momentum scroll
-    this.element.style.scrollBehavior = 'auto';
-  }
+    this.element.addEventListener(
+      'touchmove',
+      (e) => {
+        const x = e.touches[0].pageX - this.element.offsetLeft;
+        const walk = (x - this.startX) * 1.2; // Sensitivity
+        this.element.scrollLeft = this.scrollLeft - walk;
+      },
+      { passive: true }
+    );
 
-  handleTouchStart(e) {
-    this.isDragging = true;
-    this.touchStartX = e.touches[0].pageX;
-    this.lastTouchX = e.touches[0].pageX;
-    this.scrollLeftStart = this.element.scrollLeft;
-    this.velocity = 0;
-  }
+    // Mouse drag
+    this.element.addEventListener('mousedown', (e) => {
+      this.isDown = true;
+      this.startX = e.pageX - this.element.offsetLeft;
+      this.scrollLeft = this.element.scrollLeft;
+    });
 
-  handleTouchMove(e) {
-    if (!this.isDragging) return;
+    this.element.addEventListener('mouseleave', () => {
+      this.isDown = false;
+    });
 
-    const touchX = e.touches[0].pageX;
-    const diff = this.touchStartX - touchX;
+    this.element.addEventListener('mouseup', () => {
+      this.isDown = false;
+    });
 
-    // Smooth scroll
-    this.element.scrollLeft = this.scrollLeftStart + diff;
-
-    this.velocity = touchX - this.lastTouchX;
-    this.lastTouchX = touchX;
-  }
-
-  handleTouchEnd() {
-    this.isDragging = false;
-
-    if (Math.abs(this.velocity) > 2) {
-      const momentum = this.velocity * 8;
-      this.element.scrollBy({
-        left: -momentum,
-        behavior: 'smooth',
-      });
-    }
+    this.element.addEventListener('mousemove', (e) => {
+      if (!this.isDown) return;
+      e.preventDefault();
+      const x = e.pageX - this.element.offsetLeft;
+      const walk = (x - this.startX) * 1.2;
+      this.element.scrollLeft = this.scrollLeft - walk;
+    });
   }
 }
 
