@@ -102,62 +102,6 @@ class SliderDragHandler {
   }
 }
 
-class MobileTouchHandler {
-  constructor(element) {
-    this.element = element;
-    this.startX = 0;
-    this.scrollLeft = 0;
-    this.isDown = false;
-
-    this.init();
-  }
-
-  init() {
-    // Touch events
-    this.element.addEventListener(
-      'touchstart',
-      (e) => {
-        this.startX = e.touches[0].pageX - this.element.offsetLeft;
-        this.scrollLeft = this.element.scrollLeft;
-      },
-      { passive: true }
-    );
-
-    this.element.addEventListener(
-      'touchmove',
-      (e) => {
-        const x = e.touches[0].pageX - this.element.offsetLeft;
-        const walk = (x - this.startX) * 1.2; // Sensitivity
-        this.element.scrollLeft = this.scrollLeft - walk;
-      },
-      { passive: true }
-    );
-
-    // Mouse drag
-    this.element.addEventListener('mousedown', (e) => {
-      this.isDown = true;
-      this.startX = e.pageX - this.element.offsetLeft;
-      this.scrollLeft = this.element.scrollLeft;
-    });
-
-    this.element.addEventListener('mouseleave', () => {
-      this.isDown = false;
-    });
-
-    this.element.addEventListener('mouseup', () => {
-      this.isDown = false;
-    });
-
-    this.element.addEventListener('mousemove', (e) => {
-      if (!this.isDown) return;
-      e.preventDefault();
-      const x = e.pageX - this.element.offsetLeft;
-      const walk = (x - this.startX) * 1.2;
-      this.element.scrollLeft = this.scrollLeft - walk;
-    });
-  }
-}
-
 function initializeFeaturedCollection() {
   // Initialize desktop slider with drag functionality
   const desktopSlider = document.getElementById('desktop-slider');
