@@ -1,19 +1,38 @@
-{% if has_color_variants and product.variants.size > 1 %}
+{% if has_color_variants and product.variants.size > 0 %}
   {% for variant in product.variants limit: 4 %}
+    {% if variant.image %}
+      {% assign variant_image_url = variant.image | image_url: width: 600 %}
+    {% elsif variant.featured_image %}
+      {% assign variant_image_url = variant.featured_image | image_url: width: 600 %}
+    {% elsif product.featured_image %}
+      {% assign variant_image_url = product.featured_image | image_url: width: 600 %}
+    {% else %}
+      {% assign variant_image_url = '' %}
+    {% endif %}
+
+    {% if variant.metafields.custom.color_swatch %}
+      {% assign swatch_color = variant.metafields.custom.color_swatch %}
+    {% else %}
+      {% assign swatch_color = placeholder_colors[forloop.index0] %}
+    {% endif %}
+
     <span
       class="color-swatch {{ color_size }} rounded-full border-0 {% if forloop.first %}swatch-selected{% endif %}"
-      style="background: {{ variant.metafields.custom.color_swatch | default: '#99C3CC' }}"
+      style="background: {{ swatch_color }};"
       data-variant-id="{{ variant.id }}"
-      onclick="selectColor({{ product.id }}, {{ forloop.index0 }}, this)"
+      data-variant-image="{{ variant_image_url }}"
+      data-variant-price="{{ variant.price | money }}"
+      data-variant-title="{{ variant.title | escape }}"
+      onclick="selectColor({{ product.id }}, {{ forloop.index0 }}, this); return false;"
     >
     </span>
   {% endfor %}
+
 {% else %}
   {% for i in (1..4) %}
     <span
       class="color-swatch {{ color_size }} rounded-full border-0 {% if forloop.first %}swatch-selected{% endif %}"
-      style="background: {{ placeholder_colors[forloop.index0] }}"
-      onclick="selectColor({{ product.id }}, {{ forloop.index0 }}, this)"
+      style="background: {{ placeholder_colors[forloop.index0] }};"
     >
     </span>
   {% endfor %}

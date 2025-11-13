@@ -1,97 +1,181 @@
 {% liquid
-  # Card dimensions
   if card_type == 'desktop'
-    assign card_width = 'w-[230px]'
-    assign card_height = 'h-[363px]'
+    assign is_desktop = true
     assign color_size = 'w-4 h-4'
-    assign color_gap = 'gap-2'
   else
-    assign card_width = 'w-40 md:w-52'
-    assign card_height = ''
+    assign is_desktop = false
     assign color_size = 'w-3 h-3'
-    assign color_gap = 'gap-1'
   endif
 
-  # Determine if product has color variants
-  assign has_color_variants = false
-  for variant in product.variants limit: 1
-    if variant.option1 contains 'Color' or variant.option2 contains 'Color' or variant.option3 contains 'Color'
-      assign has_color_variants = true
-      break
-    endif
-  endfor
+  assign first_variant = product.variants.first
+  assign product_price = first_variant.price | money
 
-  # Fallback colors for placeholder
+  if first_variant.image
+    assign first_variant_image = first_variant.image | image_url: width: 600
+  elsif first_variant.featured_image
+    assign first_variant_image = first_variant.featured_image | image_url: width: 600
+  elsif product.featured_image
+    assign first_variant_image = product.featured_image | image_url: width: 600
+  else
+    assign first_variant_image = ''
+  endif
+
   assign placeholder_colors = '#99C3CC,#CC9999,#CB99CC,#BCD9B2' | split: ','
 %}
 
-<div
-  class="flex-shrink-0 {{ card_width }} {{ card_height }} bg-white product-card flex flex-col justify-between"
-  data-product-id="{{ product.id }}"
->
-  <!-- Product Image -->
-  <div class="bg-gray-100 aspect-[3/4] mb-2 overflow-hidden">
-    {% if product.featured_image %}
-      {{
-        product.featured_image
-        | image_url: width: 600
-        | image_tag:
-          class: 'w-full h-full object-cover hover:scale-105 transition duration-300',
-          loading: 'lazy',
-          alt: product.featured_image.alt
-        | default: product.title
-      }}
-    {% else %}
-      {{ 'product-1' | placeholder_svg_tag: 'w-full h-full object-cover' }}
-    {% endif %}
-  </div>
+<div class="product-card flex-shrink-0 {% if is_desktop %}w-[230px]{% else %}w-40 md:w-52{% endif %}">
+  <a href="{{ product.url }}" class="block product-link">
+    <div
+      class="bg-gray-100 aspect-[3/4] mb-2 overflow-hidden product-image-container"
+      id="product-image-container-{{ product.id }}"
+    >
+      {% if product.featured_image %}
+        {{
+          first_variant_image
+          | image_tag:
+            class: 'w-full h-full object-cover hover:scale-105 transition duration-300 product-image',
+            loading: 'lazy',
+            draggable: 'false',
+            alt: product.title
+        }}
+      {% else %}
+        {{ 'product-1' | placeholder_svg_tag: 'w-full h-full object-cover product-image' }}
+      {% endif %}
+    </div>
+  </a>
 
-  <!-- Product Info -->
-  <div class="product-info flex flex-col justify-between h-[84px] lg:justify-start lg:h-auto">
-    <!-- Title -->
+  <div class="product-info {% if is_desktop %}{% else %}{% endif %}">
     <h3
-      class="text-[12.8px] leading-[160%] mb-1 lg:mb-1"
+      class="text-[12.8px] leading-[160%] mb-1"
       style="font-family: 'Avenir-Book', sans-serif; font-weight: 400;"
     >
-      {{ product.title | default: 'Product Title' }}
+      <a href="{{ product.url }}" class="hover:underline product-link">
+        {{ product.title }}
+      </a>
     </h3>
 
-    <!-- Price & Colors Section -->
-    {% if card_type == 'mobile' %}
-      <!-- Mobile: Stacked Layout -->
-      <div>
+    {% if is_desktop %}
+      <!-- Desktop Layout: Price and Colors Side by Side -->
+      <div class="flex items-center justify-between">
         <p
-          class="text-[12.8px] leading-[160%] mb-1"
+          class="text-[12.8px] leading-[160%] product-price"
+          id="product-price-{{ product.id }}"
           style="font-family: 'Avenir-Medium', sans-serif; font-weight: 500;"
         >
-          {{ product.price | default: 3395 | money }}
+          {{ product_price }}
         </p>
 
-        <div class="flex {{ color_gap }} mt-1" data-color-container="{{ product.id }}">
-          {% render 'color-swatches',
-            product: product,
-            has_color_variants: has_color_variants,
-            placeholder_colors: placeholder_colors,
-            color_size: color_size
-          %}
-        </div>
+        {% if product.variants.size > 1 %}
+          <div class="flex gap-2" data-color-container>
+            {% for variant in product.variants limit: 4 %}
+              {% liquid
+                assign color_value = variant.metafields.custom.color_swatch
+                if color_value == blank
+                  assign color_value = placeholder_colors[forloop.index0]
+                endif
+
+                if variant.image
+                  assign variant_image_url = variant.image | image_url: width: 600
+                elsif variant.featured_image
+                  assign variant_image_url = variant.featured_image | image_url: width: 600
+                elsif product.featured_image
+                  assign variant_image_url = product.featured_image | image_url: width: 600
+                else
+                  assign variant_image_url = ''
+                endif
+
+                assign variant_price = variant.price | money
+              %}
+
+              <span
+                class="color-swatch {{ color_size }} rounded-full cursor-pointer {% if forloop.first %}border-[1.5px] border-black{% else %}border border-gray-300{% endif %}"
+                style="background: {{ color_value }}; flex-shrink: 0;"
+                data-variant-id="{{ variant.id }}"
+                data-variant-image="{{ variant_image_url }}"
+                data-variant-price="{{ variant_price }}"
+                data-variant-url="{{ product.url }}?variant={{ variant.id }}"
+                onclick="selectColor({{ product.id }}, this); event.preventDefault(); event.stopPropagation();"
+              >
+              </span>
+            {% endfor %}
+          </div>
+        {% endif %}
       </div>
     {% else %}
-      <!-- Desktop: Side by Side Layout -->
-      <div class="flex items-center justify-between">
-        <p class="text-[12.8px] leading-[160%]" style="font-family: 'Avenir-Medium', sans-serif; font-weight: 500;">
-          {{ product.price | default: 3395 | money }}
-        </p>
+      <!-- Mobile/Tablet Layout: Price and Colors Stacked -->
+      <p
+        class="text-[12.8px] leading-[160%] mb-1 product-price"
+        id="product-price-{{ product.id }}"
+        style="font-family: 'Avenir-Medium', sans-serif; font-weight: 500;"
+      >
+        {{ product_price }}
+      </p>
 
-        <div class="flex {{ color_gap }}" data-color-container="{{ product.id }}">
-          {% render 'color-swatches',
-            product: product,
-            has_color_variants: has_color_variants,
-            placeholder_colors: placeholder_colors,
-            color_size: color_size
-          %}
+      {% if product.variants.size > 1 %}
+        <div class="flex gap-1 mt-1" data-color-container>
+          {% for variant in product.variants limit: 4 %}
+            {% liquid
+              assign color_value = variant.metafields.custom.color_swatch
+              if color_value == blank
+                assign color_value = placeholder_colors[forloop.index0]
+              endif
+
+              if variant.image
+                assign variant_image_url = variant.image | image_url: width: 600
+              elsif variant.featured_image
+                assign variant_image_url = variant.featured_image | image_url: width: 600
+              elsif product.featured_image
+                assign variant_image_url = product.featured_image | image_url: width: 600
+              else
+                assign variant_image_url = ''
+              endif
+
+              assign variant_price = variant.price | money
+            %}
+
+            <span
+              class="color-swatch {{ color_size }} rounded-full cursor-pointer {% if forloop.first %}border-[1.5px] border-black{% else %}border border-gray-300{% endif %}"
+              style="background: {{ color_value }}; flex-shrink: 0;"
+              data-variant-id="{{ variant.id }}"
+              data-variant-image="{{ variant_image_url }}"
+              data-variant-price="{{ variant_price }}"
+              data-variant-url="{{ product.url }}?variant={{ variant.id }}"
+              onclick="selectColor({{ product.id }}, this); event.preventDefault(); event.stopPropagation();"
+            >
+            </span>
+          {% endfor %}
         </div>
-      </div>
+      {% endif %}
     {% endif %}
   </div>
 </div>
+
+<script>
+  function selectColor(productId, element) {
+    const container = document.querySelector(`#product-image-container-${productId}`);
+    const imageEl = container?.querySelector('.product-image');
+    const priceEl = document.querySelector(`#product-price-${productId}`);
+    const swatchContainer = element.closest('[data-color-container]');
+    const allSwatches = swatchContainer?.querySelectorAll('.color-swatch');
+
+    if (allSwatches) {
+      allSwatches.forEach((s) => {
+        s.classList.remove('border-[1.5px]', 'border-black');
+        s.classList.add('border', 'border-gray-300');
+      });
+    }
+
+    element.classList.remove('border', 'border-gray-300');
+    element.classList.add('border-[1.5px]', 'border-black');
+
+    const newImage = element.getAttribute('data-variant-image');
+    const newPrice = element.getAttribute('data-variant-price');
+
+    if (newImage && imageEl) {
+      imageEl.src = newImage;
+    }
+    if (newPrice && priceEl) {
+      priceEl.textContent = newPrice;
+    }
+  }
+</script>
